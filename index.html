@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Virtual Pink Vernissage Gallery</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+    <style>
+        body { margin:0; padding:0; overflow:hidden; background:#000; font-family:Arial, sans-serif; }
+        #info {
+            position: absolute; top: 10px; left: 10px; color: #fff; background: rgba(0,0,0,0.8);
+            padding: 15px; border-radius: 10px; z-index: 100; font-size: 15px; line-height: 1.5;
+        }
+        .control-btn {
+            position: fixed; background: #ff1493; color: white; border: none;
+            width: 72px; height: 72px; border-radius: 50%; font-size: 34px;
+            display: flex; align-items: center; justify-content: center;
+            z-index: 200; box-shadow: 0 6px 25px rgba(255,20,147,0.7);
+        }
+        #forward { bottom: 180px; left: 50%; transform: translateX(-50%); }
+        #backward { bottom: 55px; left: 50%; transform: translateX(-50%); }
+        #left { bottom: 118px; left: 20%; }
+        #right { bottom: 118px; right: 20%; }
+    </style>
+</head>
+<body>
+    <div id="info">
+        🌊 Pink Vernissage Gallery 🌿<br>
+        Enjoy your world with the two robots!
+    </div>
+
+    <button id="forward" class="control-btn">↑</button>
+    <button id="backward" class="control-btn">↓</button>
+    <button id="left" class="control-btn">←</button>
+    <button id="right" class="control-btn">→</button>
+
+    <script>
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+        document.body.appendChild(renderer.domElement);
+
+        // Lighting
+        scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+        const sun = new THREE.DirectionalLight(0xffffff, 1.1);
+        sun.position.set(30, 100, 30);
+        scene.add(sun);
+
+        // Ocean
+        const ocean = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshPhongMaterial({ color: 0x0088ff, shininess: 5 }));
+        ocean.rotation.x = -Math.PI / 2;
+        ocean.position.set(0, -0.2, -120);
+        scene.add(ocean);
+
+        // Pink Ground
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshPhongMaterial({ color: 0xff69b4 }));
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.y = 0;
+        scene.add(ground);
+
+        // Pink Street
+        const street = new THREE.Mesh(new THREE.PlaneGeometry(26, 160), new THREE.MeshPhongMaterial({ color: 0xff1493 }));
+        street.rotation.x = -Math.PI / 2;
+        street.position.set(0, 0.01, -20);
+        scene.add(street);
+
+        // Pink Sofas on left
+        function createSofa(x, z) {
+            const group = new THREE.Group();
+            const seat = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.8, 2.4), new THREE.MeshPhongMaterial({ color: 0xff1493 }));
+            seat.position.set(x, 0.4, z);
+            group.add(seat);
+            const back = new THREE.Mesh(new THREE.BoxGeometry(5.5, 2.2, 0.4), new THREE.MeshPhongMaterial({ color: 0xff1493 }));
+            back.position.set(x, 1.5, z - 1);
+            group.add(back);
+            scene.add(group);
+        }
+        createSofa(-32, 25);
+        createSofa(-32, 12);
+        createSofa(-32, -1);
+
+        // Green Televisions
+        const imageUrls = [
+            "https://picsum.photos/id/1015/600/800",
+            "https://picsum.photos/id/102/600/800",
+            "https://picsum.photos/id/106/600/800",
+            "https://picsum.photos/id/133/600/800",
+            "https://picsum.photos/id/145/600/800",
+            "https://picsum.photos/id/160/600/800",
+            "https://picsum.photos/id/201/600/800"
+        ];
+        const loader = new THREE.TextureLoader();
+
+        for (let i = 0; i < 7; i++) {
+            const xPos = -33 + i * 13.5;
+            const zPos = -75;
+
+            const tvGroup = new THREE.Group();
+            const frame = new THREE.Mesh(new THREE.BoxGeometry(8.5, 11.5, 0.8), new THREE.MeshPhongMaterial({ color: 0x006400 }));
+            frame.position.set(xPos, 6.5, zPos);
+            tvGroup.add(frame);
+
+            const screen = new THREE.Mesh(new THREE.PlaneGeometry(7.5, 10.2), new THREE.MeshPhongMaterial({ color: 0x00ff88 }));
+            screen.position.set(xPos, 6.5, zPos + 0.41);
+            screen.rotation.y = Math.PI;
+            tvGroup.add(screen);
+
+            const stand = new THREE.Mesh(new THREE.BoxGeometry(5, 0.3, 1.8), new THREE.MeshPhongMaterial({ color: 0x004d00 }));
+            stand.position.set(xPos, 1.8, zPos);
+            tvGroup.add(stand);
+
+            scene.add(tvGroup);
+
+            loader.load(imageUrls[i], (texture) => {
+                screen.material.map = texture;
+                screen.material.needsUpdate = true;
+            });
+        }
+
+        // Green Robot
+        const greenRobot = new THREE.Group();
+        let greenTime = 0;
+
+        const gBody = new THREE.Mesh(new THREE.BoxGeometry(3, 4, 2), new THREE.MeshPhongMaterial({ color: 0x555555 }));
+        gBody.position.y = 3;
+        greenRobot.add(gBody);
+
+        const gHead = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.2, 2.2), new THREE.MeshPhongMaterial({ color: 0x777777 }));
+        gHead.position.y = 6.5;
+        greenRobot.add(gHead);
+
+        const gEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.4), new THREE.MeshPhongMaterial({ color: 0x00ffff }));
+        gEyeL.position.set(-0.7, 6.8, 1.1);
+        greenRobot.add(gEyeL);
+        const gEyeR = gEyeL.clone();
+        gEyeR.position.x = 0.7;
+        greenRobot.add(gEyeR);
+
+        const gTray = new THREE.Mesh(new THREE.BoxGeometry(4, 0.3, 2), new THREE.MeshPhongMaterial({ color: 0x333333 }));
+        gTray.position.set(0, 4, 2);
+        greenRobot.add(gTray);
+
+        for (let i = -1; i <= 1; i++) {
+            const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.3, 1.2, 16), new THREE.MeshPhongMaterial({ color: 0xffdd88 }));
+            glass.position.set(i*1.2, 4.8, 2);
+            greenRobot.add(glass);
+        }
+
+        scene.add(greenRobot);
+        greenRobot.position.set(15, 0, -30);
+
+        // Pink Robot with bread & cheese
+        const pinkRobot = new THREE.Group();
+        let pinkTime = 0;
+
+        const pBody = new THREE.Mesh(new THREE.BoxGeometry(3, 4, 2), new THREE.MeshPhongMaterial({ color: 0xff69b4 }));
+        pBody.position.y = 3;
+        pinkRobot.add(pBody);
+
+        const pHead = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.2, 2.2), new THREE.MeshPhongMaterial({ color: 0xff1493 }));
+        pHead.position.y = 6.5;
+        pinkRobot.add(pHead);
+
+        const pEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.4), new THREE.MeshPhongMaterial({ color: 0x00ffff }));
+        pEyeL.position.set(-0.7, 6.8, 1.1);
+        pinkRobot.add(pEyeL);
+        const pEyeR = pEyeL.clone();
+        pEyeR.position.x = 0.7;
+        pinkRobot.add(pEyeR);
+
+        const pTray = new THREE.Mesh(new THREE.BoxGeometry(4, 0.3, 2), new THREE.MeshPhongMaterial({ color: 0x333333 }));
+        pTray.position.set(0, 4, 2);
+        pinkRobot.add(pTray);
+
+        const bread = new THREE.Mesh(new THREE.BoxGeometry(3.5, 1.2, 2), new THREE.MeshPhongMaterial({ color: 0xcd853f }));
+        bread.position.set(0, 4.8, 2);
+        pinkRobot.add(bread);
+
+        const cheese = new THREE.Mesh(new THREE.BoxGeometry(2, 0.6, 1.8), new THREE.MeshPhongMaterial({ color: 0xffd700 }));
+        cheese.position.set(0.3, 5.3, 2);
+        pinkRobot.add(cheese);
+
+        scene.add(pinkRobot);
+        pinkRobot.position.set(-15, 0, -40);
+
+        camera.position.set(0, 10, 45);
+        camera.lookAt(0, 6, -40);
+
+        // Movement
+        let moveF = false, moveB = false, moveL = false, moveR = false;
+        const speed = 0.6;
+
+        document.addEventListener('keydown', e => {
+            if (['w','W','ArrowUp'].indexOf(e.key) > -1) moveF = true;
+            if (['s','S','ArrowDown'].indexOf(e.key) > -1) moveB = true;
+            if (['a','A','ArrowLeft'].indexOf(e.key) > -1) moveL = true;
+            if (['d','D','ArrowRight'].indexOf(e.key) > -1) moveR = true;
+        });
+        document.addEventListener('keyup', e => {
+            if (['w','W','ArrowUp'].indexOf(e.key) > -1) moveF = false;
+            if (['s','S','ArrowDown'].indexOf(e.key) > -1) moveB = false;
+            if (['a','A','ArrowLeft'].indexOf(e.key) > -1) moveL = false;
+            if (['d','D','ArrowRight'].indexOf(e.key) > -1) moveR = false;
+        });
+
+        function setupButton(id, dir) {
+            const btn = document.getElementById(id);
+            const set = (val) => {
+                if (dir === 'f') moveF = val;
+                if (dir === 'b') moveB = val;
+                if (dir === 'l') moveL = val;
+                if (dir === 'r') moveR = val;
+            };
+            btn.addEventListener('mousedown', () => set(true));
+            btn.addEventListener('mouseup', () => set(false));
+            btn.addEventListener('touchstart', (e) => { e.preventDefault(); set(true); });
+            btn.addEventListener('touchend', () => set(false));
+        }
+        setupButton('forward', 'f');
+        setupButton('backward', 'b');
+        setupButton('left', 'l');
+        setupButton('right', 'r');
+
+        function animate() {
+            requestAnimationFrame(animate);
+            greenTime += 0.03;
+            pinkTime += 0.025;
+
+            // Green Robot
+            greenRobot.position.x = 15 + Math.sin(greenTime * 1.0) * 15;
+            greenRobot.position.z = -30 + Math.cos(greenTime * 0.7) * 20;
+            greenRobot.rotation.y = Math.sin(greenTime * 2) * 0.3;
+
+            // Pink Robot
+            pinkRobot.position.x = -15 + Math.sin(pinkTime * 0.7) * 20;
+            pinkRobot.position.z = -40 + Math.cos(pinkTime * 0.5) * 30;
+            pinkRobot.rotation.y = Math.sin(pinkTime * 1.2) * 1.2;
+
+            if (moveF) camera.position.z -= speed;
+            if (moveB) camera.position.z += speed;
+            if (moveL) camera.position.x -= speed;
+            if (moveR) camera.position.x += speed;
+
+            camera.position.y = 10 + Math.sin(Date.now() / 1400) * 0.3;
+
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
